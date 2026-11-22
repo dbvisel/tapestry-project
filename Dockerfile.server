@@ -1,10 +1,11 @@
-# FROM node:24-alpine AS server
-FROM node:24.14.1-alpine3.22 AS server
+FROM node:24-alpine3.24 AS server
+
 ADD package.json package-lock.json /app/
 ADD core/package.json /app/core/
 ADD shared/package.json /app/shared/
 ADD server/package.json /app/server/
 
+ENV PUPPETEER_SKIP_DOWNLOAD=true
 RUN cd /app && npm ci
 
 ADD core/ /app/core
@@ -18,61 +19,31 @@ ENTRYPOINT ["npm", "run"]
 CMD ["start:api"]
 
 
-# Alpine's `chromium` apk package is frozen at 142.0.7444.59 (v3.22 branch hasn't
-# moved since 2025-11-01) and has no build matching the Chrome CVE fixes needed
-# here. Chrome-for-Testing has no musl build at all, so the worker's browser now
-# comes from a self-contained Debian stage instead of Alpine's apk package.
-# Pinned to linux/amd64 (production's real architecture) so the cached Chrome path
-# below is correct regardless of what architecture this gets built on.
-FROM --platform=linux/amd64 node:24-bookworm AS worker
+FROM node:24-alpine3.24 AS worker
 
-RUN apt-get update && apt-get install -y --no-install-recommends \
-      ffmpeg \
-      imagemagick \
-      ghostscript \
-      fonts-liberation \
-      fonts-freefont-ttf \
-      ca-certificates \
-      yarn
+RUN apk add --no-cache \
+  'chromium>=157.0.8103.50' \
+  nss \
+  freetype \
+  harfbuzz \
+  ca-certificates \
+  ttf-freefont \
+  font-liberation \
+  nodejs \
+  mesa-gl \
+  mesa-dev \
+  vulkan-loader \
+  'chromium-swiftshader>=157.0.8103.50' \
+  yarn \
+  ffmpeg \
+  imagemagick \
+  ghostscript;
 
-# Debian's ImageMagick disables the PDF coder by default (2016 ImageTragick
-# hardening); pdf.ts's thumbnail generator reads PDFs via `magick pdf:-[...]`.
-RUN sed -i '/pattern="PDF"/s/rights="none"/rights="read"/' /etc/ImageMagick-6/policy.xml
+COPY --from=server /app /app
 
-# Debian bookworm ships ImageMagick 6 (6.9.11.60), which has no `magick` binary at
-# all (that's an ImageMagick 7 command, which is what Alpine shipped) - only the
-# legacy `convert`/`identify`. Confirmed via a real local build: pdf.ts's
-# `spawn('magick', ...)` failed with ENOENT. `convert` takes the exact same CLI
-# arguments pdf.ts already uses, so a compatibility symlink is a cleaner fix than
-# changing shared application code for a packaging difference between distros.
-RUN ln -s /usr/bin/convert /usr/bin/magick
+WORKDIR /app/server/
 
-ADD package.json package-lock.json /app/
-ADD core/package.json /app/core/
-ADD shared/package.json /app/shared/
-ADD server/package.json /app/server/
-
-RUN cd /app && npm ci
-
-# Pin the exact patched Chrome-for-Testing build directly from Google, rather than
-# trusting Alpine's packaging cadence or Puppeteer's own bundled pin (which lags
-# the latest CVE fixes). `--install-deps` is Puppeteer's own maintained apt
-# dependency installer. Deliberately placed right after `npm ci` (which only
-# depends on package.json/package-lock.json) and before the full source ADD below
-# — Docker invalidates every layer after the first changed one, so placing this
-# after the source copy forced a full Chrome re-download/reinstall on every
-# ordinary code change, not just on an actual version bump.
-RUN npx puppeteer browsers install chrome@157.0.8103.50 --install-deps \
-    && rm -rf /var/lib/apt/lists/*
-
-ENV PUPPETEER_EXECUTABLE_PATH=/root/.cache/puppeteer/chrome/linux-157.0.8103.50/chrome-linux64/chrome
-
-ADD core/ /app/core
-ADD shared/ /app/shared
-ADD server/ /app/server
-
-WORKDIR /app/server
-RUN npm run prisma:generate
+ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
 ENTRYPOINT ["npm", "run"]
 CMD ["start:worker"]
