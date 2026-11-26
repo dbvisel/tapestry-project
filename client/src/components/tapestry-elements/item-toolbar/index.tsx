@@ -233,7 +233,7 @@ export function useEditMoreMenu({
 
     dispatch(
       setSnackbar({
-        text:
+        content:
           copyableItems.length === 0
             ? 'Nothing copied. Item(s) still uploading'
             : hasPendingItems
@@ -272,7 +272,7 @@ export function useEditMoreMenu({
         to,
       ),
       setSnackbar({
-        text: `Item ${to === 'front' ? 'brought to front' : 'sent to back'} (deselect to see)`,
+        content: `Item ${to === 'front' ? 'brought to front' : 'sent to back'} (deselect to see)`,
         duration: 3,
       }),
     )
@@ -351,7 +351,7 @@ export function useEditMoreMenu({
         {...(isMultiselection ? { disabled: true } : { onClick: () => copySize() })}
         className={styles.menuItemButton}
       >
-        Copy Size
+        Copy size
       </MenuItemButton>,
       <MenuItemButton
         shortcut="meta + alt + V"
@@ -359,7 +359,7 @@ export function useEditMoreMenu({
         className={styles.menuItemButton}
         disabled={!copiedItemSize}
       >
-        Paste Size
+        Paste size
       </MenuItemButton>,
       <MenuItemButton shortcut="meta + D" onClick={addDuplicate} className={styles.menuItemButton}>
         Make a copy
