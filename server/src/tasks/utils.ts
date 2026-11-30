@@ -222,7 +222,7 @@ export async function initWebpage(
     await page.setViewport({ ...windowSize, deviceScaleFactor: 2 })
   }
   console.log(`>  Navigating to ${url}...`)
-  await page.goto(url, { timeout: 240_000 })
+  await page.goto(url, { timeout: 120_000 })
 
   try {
     let autoconsentPromise: Promise<string | void> | undefined

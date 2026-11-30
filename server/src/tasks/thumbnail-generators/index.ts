@@ -60,5 +60,5 @@ export async function generatePrimaryThumbnail(
     if (thumbnail) return thumbnail
   }
 
-  return generateWebpageThumbnail({ url: source!, windowSize: { width, height }, timeout: 240_000 })
+  return generateWebpageThumbnail({ url: source!, windowSize: { width, height }, timeout: 120_000 })
 }
