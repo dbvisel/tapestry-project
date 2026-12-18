@@ -14,12 +14,13 @@ import {
 } from '../pages/tapestry/view-model/store-commands/tapestry'
 import { resource } from '../services/rest-resources'
 import { useFocusedItemAnnotation } from './use-focused-item-annotation'
+import { isMobile } from 'tapestry-core-client/src/lib/user-agent'
 
 export function useMediaAnnotationControls(itemId: string) {
   const dispatch = useDispatch()
   const annotations = useTapestryData(`items.${itemId}.dto`)?.annotations ?? []
   const annotationsHidden = useTapestryData(`items.${itemId}.inlineCommentsHidden`)
-  const { reload } = useTapestryDataSyncCommands()
+  const { reload, reloadCommentThreads } = useTapestryDataSyncCommands()
 
   const apiRef = useRef<MediaPlayerApi>(null)
   const [currentTime, setCurrentTime] = useState(0)
@@ -54,6 +55,7 @@ export function useMediaAnnotationControls(itemId: string) {
         undefined,
         { signal },
       )
+      reloadCommentThreads()
       reload({ items: [itemId] })
       openAnnotation(pin.id)
     } catch {
@@ -61,7 +63,7 @@ export function useMediaAnnotationControls(itemId: string) {
     }
   })
 
-  const markers: MediaMarker[] = (annotationsHidden ? [] : annotations).map((a) => ({
+  const markers: MediaMarker[] = (annotationsHidden || isMobile ? [] : annotations).map((a) => ({
     id: a.id,
     time: a.startTime ?? 0,
     shape: a.isHighlight ? 'diamond' : 'circle',

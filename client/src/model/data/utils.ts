@@ -83,9 +83,7 @@ export const EDITABLE_TAPESTRY_PROPS = [
   'startView',
   'theme',
   'title',
-  'slug',
   'description',
-  'visibility',
 ] as const satisfies (keyof TapestryDto & keyof TapestryUpdateDto)[]
 export type EditableTapestryProps = (typeof EDITABLE_TAPESTRY_PROPS)[number]
 
@@ -168,6 +166,11 @@ export function assignCommentThreads(
   tapestry: WritableDraft<EditableTapestryViewModel>,
   commentThreads: CommentThreadsDto,
 ) {
+  // Contexts whose last comment was deleted are missing from the response
+  for (const model of [tapestry, ...idMapToArray(tapestry.items), ...idMapToArray(tapestry.rels)]) {
+    delete model.commentThread
+  }
+
   for (const commentThread of commentThreads.threads) {
     const { contextType, contextId } = commentThread
     if (contextType === 'item') {
