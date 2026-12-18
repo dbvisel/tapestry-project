@@ -23,6 +23,7 @@ ARG VITE_AI_CHAT_EXPIRES_IN="3600"
 ARG VITE_WEBPAGE_LOADER_TIMEOUT="3"
 ARG VITE_STUN_SERVER="stun:stun.l.google.com:19302"
 ARG VITE_SENTRY_DSN="https://aec101450de2edec1ed43ff652c96a1f@sentry.archive.org/63"
+ARG VITE_HOW_TO_TAPESTRY_ID=""
 
 RUN cd /app/client && npm run build
 
