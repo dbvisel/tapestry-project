@@ -94,6 +94,10 @@ services:
       dockerfile: ./Dockerfile.server
       target: worker
     init: true
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
     environment:
       <<: *server_env
       PUPPETEER_ARGS: "--no-sandbox,--disable-gpu,--disable-dev-shm-usage"

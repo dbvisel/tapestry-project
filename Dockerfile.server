@@ -45,5 +45,12 @@ WORKDIR /app/server/
 
 ENV PUPPETEER_EXECUTABLE_PATH=/usr/bin/chromium-browser
 
+# Chromium runs with --no-sandbox (see PUPPETEER_ARGS), since its own sandbox needs
+# capabilities we also want to drop at the container level (cap_drop: ALL in
+# docker-compose-fnf.yml) - running as non-root here is a separate, OS-level hardening
+# layer that still applies regardless of Chromium's own sandbox state.
+RUN addgroup -g 10001 -S worker && adduser -u 10001 -S -G worker worker
+USER worker
+
 ENTRYPOINT ["npm", "run"]
 CMD ["start:worker"]
